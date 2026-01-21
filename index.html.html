@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Together | By LevXo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #4f46e5; --secondary: #10b981; }
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: #f8fafc; 
+            overflow-y: scroll;
+        }
+
+        /* شريط التمرير المخصص */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { 
+            background: linear-gradient(to bottom, var(--primary), var(--secondary)); 
+            border-radius: 20px; 
+            border: 2px solid #f1f5f9; 
+        }
+
+        /* أنيميشن الأحرف المتحركة */
+        .char-float { 
+            display: inline-block; 
+            animation: floatText 3s ease-in-out infinite; 
+            animation-delay: calc(0.1s * var(--i)); 
+        }
+        @keyframes floatText { 
+            0%, 100% { transform: translateY(0); } 
+            50% { transform: translateY(-10px); color: var(--primary); } 
+        }
+
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .glass { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); }
+        .gradient-text { background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        /* تدرجات ألوان حيوية للأيقونات */
+        .bg-grad-1 { background: linear-gradient(135deg, #6366f1, #a855f7); }
+        .bg-grad-2 { background: linear-gradient(135deg, #3b82f6, #2dd4bf); }
+        .bg-grad-3 { background: linear-gradient(135deg, #f59e0b, #ef4444); }
+        .bg-grad-4 { background: linear-gradient(135deg, #ec4899, #8b5cf6); }
+
+        .input-card:focus-within { border-color: var(--primary); box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.1); }
+        .shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+    </style>
+</head>
+<body class="text-slate-900" oncontextmenu="return false;">
+
+    <div id="app"></div>
+
+    <div id="admin-modal" class="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/60 backdrop-blur-md hidden p-4">
+        <div id="modal-content" class="bg-white rounded-[2.5rem] w-full max-w-sm p-8 shadow-2xl animate-fade-in border border-slate-100 text-center">
+            <div class="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="shield-check" class="w-8 h-8"></i>
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-800">Accès Sécurisé</h2>
+            <p id="admin-msg" class="text-slate-400 text-sm font-medium mt-1 mb-6">Saisissez le code maître</p>
+            <input id="admin-password-input" type="password" placeholder="••••••••" class="w-full px-6 py-4 bg-slate-50 rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-center text-lg tracking-widest mb-4">
+            <div class="flex gap-3">
+                <button onclick="closeAdminModal()" class="flex-1 py-4 bg-slate-100 text-slate-600 rounded-2xl font-bold hover:bg-slate-200 transition-all">Annuler</button>
+                <button id="admin-submit-btn" onclick="verifyAdminPassword()" class="flex-[2] py-4 bg-indigo-600 text-white rounded-2xl font-black shadow-lg hover:bg-indigo-700 transition-all">Valider</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="upload-modal" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm hidden p-4">
+        <div class="bg-white rounded-[2rem] w-full max-w-md p-8 shadow-2xl animate-fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-extrabold text-indigo-600">Ajouter du contenu</h2>
+                <button onclick="closeModal()" class="p-2 hover:bg-red-50 text-red-500 rounded-full transition-all"><i data-lucide="x"></i></button>
+            </div>
+            <form onsubmit="handleFileUpload(event)" class="space-y-4">
+                <input id="file-title" type="text" placeholder="Titre" class="w-full px-5 py-4 bg-slate-50 rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500" required>
+                <select id="file-category" onchange="toggleUploadType()" class="w-full px-5 py-4 bg-slate-50 rounded-2xl outline-none cursor-pointer">
+                    <option value="Cours">📄 Cours</option>
+                    <option value="Examens">📝 Examens</option>
+                    <option value="TD">🛠️ TD</option>
+                    <option value="Youtube">🎬 Youtube</option>
+                </select>
+                <div id="file-section" class="border-2 border-dashed border-slate-200 rounded-2xl p-8 text-center hover:bg-indigo-50/50 cursor-pointer relative">
+                    <input type="file" id="file-input" class="absolute inset-0 opacity-0 cursor-pointer" onchange="updateFileNameDisplay()">
+                    <i data-lucide="upload-cloud" class="mx-auto mb-2 text-indigo-500"></i>
+                    <p id="file-name-display" class="text-xs font-bold text-slate-400 uppercase">Fichier</p>
+                </div>
+                <div id="url-section" class="hidden">
+                    <input id="file-url" type="url" placeholder="Lien Youtube" class="w-full px-5 py-4 bg-red-50 text-red-700 rounded-2xl outline-none">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 text-white py-4 rounded-2xl font-black shadow-lg">PUBLIER</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- إعدادات الحماية والبيانات ---
+        const ADMIN_KEY = "blind1963BLIND";
+        let attempts = 0, isLocked = false;
+
+        const subjectsData = [
+            { name: "Analyse", group: "analytic", icon: "activity", grad: "bg-grad-1" },
+            { name: "Physique", group: "science", icon: "zap", grad: "bg-grad-2" },
+            { name: "Chimie", group: "science", icon: "beaker", grad: "bg-grad-3" },
+            { name: "Algèbre", group: "analytic", icon: "calculator", grad: "bg-grad-4" },
+            { name: "Proba stat", group: "analytic", icon: "bar-chart-3", grad: "bg-grad-1" },
+            { name: "Info", group: "analytic", icon: "code-2", grad: "bg-grad-2" },
+            { name: "Dessin technique", group: "analytic", icon: "pen-tool", s2Name: "CAO", grad: "bg-grad-3" },
+            { name: "English", group: "secondary", icon: "languages", grad: "bg-grad-4" },
+            { name: "Economie", group: "secondary", icon: "trending-up", grad: "bg-grad-1" },
+            { name: "Ingénierie", group: "secondary", icon: "settings", grad: "bg-grad-2" },
+            { name: "Français", group: "secondary", icon: "book-text", grad: "bg-grad-3" }
+        ];
+
+        let state = { view: 'welcome', semester: 'S1', subject: '', tab: 'Cours', grades: {}, finalMoy: null };
+        let database = [];
+        let isAdmin = false;
+
+        function render() {
+            const app = document.getElementById('app');
+            if (state.view === 'welcome') app.innerHTML = renderWelcome();
+            else if (state.view === 'home') app.innerHTML = renderHome();
+            else if (state.view === 'subjects') app.innerHTML = renderSubjects();
+            else if (state.view === 'detail') app.innerHTML = renderSubjectDetail();
+            else if (state.view === 'calc') app.innerHTML = renderCalc();
+            lucide.createIcons();
+        }
+
+        // --- واجهة الترحيب مع الأنيميشن ---
+        function renderWelcome() {
+            const title = "Study Together";
+            const animatedTitle = title.split('').map((char, i) => `<span class="char-float" style="--i:${i}">${char === ' ' ? '&nbsp;' : char}</span>`).join('');
+            return `<div class="min-h-screen flex items-center justify-center p-6 text-center animate-fade-in">
+                <div class="max-w-2xl w-full">
+                    <h1 class="text-6xl md:text-7xl font-black mb-6 leading-tight">${animatedTitle}</h1>
+                    <p class="text-slate-500 text-lg mb-12 font-medium">L'excellence collaborative par LevXo.</p>
+                    <div class="flex flex-col md:flex-row gap-4 justify-center">
+                        <button onclick="loginAsGuest()" class="px-10 py-5 bg-white shadow-xl rounded-[2rem] font-bold hover:scale-105 transition-all">Accès Étudiant</button>
+                        <button onclick="openAdminModal()" class="px-10 py-5 bg-indigo-600 text-white shadow-xl rounded-[2rem] font-bold hover:scale-105 transition-all flex items-center justify-center gap-2"><i data-lucide="shield"></i> Admin</button>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        // --- حاسبة المعدل (S1 & S2) ---
+        function renderCalc() {
+            const content = subjectsData.map(s => {
+                const name = (state.semester === 'S2' && s.s2Name) ? s.s2Name : s.name;
+                const coeff = (name === "Analyse") ? (state.semester === 'S1' ? 6 : 5) : (name === "Algèbre" ? (state.semester === 'S1' ? 3 : 4) : ([ "Physique", "Chimie" ].includes(name) ? 5 : ([ "Proba stat", "Info" ].includes(name) ? 3 : 1)));
+                const g = state.grades[name] || { ex: '', ds: '', td: '', tp: '' };
+                
+                return `
+                <div class="bg-white p-6 rounded-[2.5rem] shadow-sm mb-6 border border-slate-100 input-card transition-all">
+                    <div class="flex justify-between items-center mb-6">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 ${s.grad} rounded-2xl flex items-center justify-center text-white shadow-lg"><i data-lucide="${s.icon}" class="w-6 h-6"></i></div>
+                            <span class="font-black text-lg text-slate-800">${name}</span>
+                        </div>
+                        <span class="px-4 py-1.5 bg-slate-50 text-slate-400 rounded-full text-[10px] font-black uppercase tracking-widest">Coeff ${coeff}</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        ${['ex', 'ds', 'td', 'tp'].map(type => {
+                            const isDisabled = (type === 'ds' && s.group === 'secondary') || (type === 'tp' && s.group !== 'science');
+                            return `<div class="${isDisabled ? 'opacity-20 pointer-events-none' : ''}">
+                                <label class="block text-[10px] font-black text-slate-400 uppercase mb-2 ml-1">${type === 'ex' ? 'Exam' : type.toUpperCase()}</label>
+                                <input type="number" step="0.01" onchange="saveGrade('${name}', '${type}', this.value)" value="${g[type]}" class="w-full p-4 bg-slate-50 rounded-2xl text-sm font-bold outline-none border-2 border-transparent focus:border-indigo-500 transition-all">
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>`;
+            }).join('');
+
+            return `
+                <nav class="p-6 flex justify-between items-center glass sticky top-0 z-40">
+                    <button onclick="setView('home')" class="p-2 hover:bg-white rounded-full transition-all"><i data-lucide="arrow-left"></i></button>
+                    <div class="flex bg-slate-100 p-1 rounded-2xl shadow-inner">
+                        <button onclick="state.semester='S1'; state.finalMoy=null; render()" class="px-6 py-2 rounded-xl font-bold text-sm transition-all ${state.semester === 'S1' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400'}">S1</button>
+                        <button onclick="state.semester='S2'; state.finalMoy=null; render()" class="px-6 py-2 rounded-xl font-bold text-sm transition-all ${state.semester === 'S2' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400'}">S2</button>
+                    </div>
+                    <div class="w-10"></div>
+                </nav>
+                <div class="max-w-3xl mx-auto p-6 animate-fade-in pb-40">
+                    ${state.finalMoy ? `<div class="bg-indigo-600 text-white p-12 rounded-[3.5rem] text-center mb-10 shadow-2xl animate-fade-in relative overflow-hidden">
+                        <p class="text-xs font-black uppercase opacity-60 mb-2 tracking-[0.2em]">Moyenne Générale ${state.semester}</p>
+                        <h3 class="text-7xl font-black">${state.finalMoy.toFixed(3)}</h3>
+                    </div>` : ''}
+                    <div class="space-y-4">${content}</div>
+                    <div class="fixed bottom-8 left-1/2 -translate-x-1/2 w-full max-w-lg px-6 flex gap-4">
+                        <button onclick="resetCalculator()" class="flex-1 bg-white border-2 border-red-50 text-red-500 py-5 rounded-[2.2rem] font-black shadow-xl flex items-center justify-center gap-2 hover:bg-red-50 transition-all"><i data-lucide="rotate-ccw" class="w-5 h-5"></i> Reset</button>
+                        <button onclick="calculateFinal()" class="flex-[2] bg-slate-900 text-white py-5 rounded-[2.2rem] font-black shadow-2xl flex items-center justify-center gap-3 hover:bg-indigo-600 transition-all"><i data-lucide="zap" class="w-5 h-5"></i> Calculer Résultat</button>
+                    </div>
+                </div>`;
+        }
+
+        // --- وظائف الحماية والتحقق ---
+        function verifyAdminPassword() {
+            if (isLocked) return;
+            const input = document.getElementById('admin-password-input');
+            const modal = document.getElementById('modal-content');
+            const msg = document.getElementById('admin-msg');
+
+            if (input.value === ADMIN_KEY) {
+                isAdmin = true;
+                closeAdminModal();
+                setView('home');
+            } else {
+                attempts++;
+                input.value = "";
+                modal.classList.add('shake');
+                setTimeout(() => modal.classList.remove('shake'), 500);
+                msg.innerText = `Incorrect (${5 - attempts} essais restants)`;
+                msg.classList.add('text-red-500');
+
+                if (attempts >= 5) {
+                    isLocked = true;
+                    msg.innerText = "Sécurité activée. Attendez 30s.";
+                    setTimeout(() => { isLocked = false; attempts = 0; msg.innerText = "Saisissez le code maître"; msg.classList.remove('text-red-500'); }, 30000);
+                }
+            }
+        }
+
+        // حماية إضافية من فتح فحص العناصر
+        document.onkeydown = function(e) {
+            if(e.keyCode == 123 || (e.ctrlKey && e.shiftKey && e.keyCode == 'I'.charCodeAt(0)) || (e.ctrlKey && e.keyCode == 'U'.charCodeAt(0))) return false;
+        };
+
+        // --- باقي وظائف الموقع ---
+        function renderHome() {
+            return `<nav class="p-6 flex justify-between items-center glass sticky top-0 z-40">
+                <div class="font-black text-xl gradient-text cursor-pointer" onclick="setView('welcome')">Study Together</div>
+                <div class="flex items-center gap-3">${isAdmin ? '<span class="text-[10px] font-black bg-indigo-100 text-indigo-600 px-3 py-1 rounded-full uppercase">Admin LevXo</span>' : '<span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Portal Étudiant</span>'}</div>
+            </nav>
+            <div class="max-w-4xl mx-auto p-10 animate-fade-in text-center">
+                <h2 class="text-3xl font-black mb-12 text-slate-800">Menu Principal</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                    <div onclick="selectSemester('S1')" class="bg-white p-12 rounded-[3.5rem] shadow-xl hover:border-indigo-500 border-2 border-transparent cursor-pointer transition-all group">
+                        <span class="text-6xl font-black text-slate-800 block group-hover:scale-110 transition-transform">S1</span>
+                        <p class="text-slate-400 mt-2 font-bold uppercase text-xs tracking-widest">Semestre d'Automne</p>
+                    </div>
+                    <div onclick="selectSemester('S2')" class="bg-white p-12 rounded-[3.5rem] shadow-xl hover:border-indigo-500 border-2 border-transparent cursor-pointer transition-all group">
+                        <span class="text-6xl font-black text-slate-800 block group-hover:scale-110 transition-transform">S2</span>
+                        <p class="text-slate-400 mt-2 font-bold uppercase text-xs tracking-widest">Semestre de Printemps</p>
+                    </div>
+                </div>
+                <div onclick="setView('calc')" class="bg-indigo-600 text-white p-10 rounded-[3rem] shadow-2xl cursor-pointer hover:scale-[1.02] transition-all flex items-center justify-center gap-4">
+                    <i data-lucide="calculator" class="w-8 h-8"></i>
+                    <span class="text-2xl font-black">Calculateur de Moyenne</span>
+                </div>
+            </div>`;
+        }
+
+        function renderSubjects() {
+            return `<nav class="p-6 flex items-center gap-4 glass sticky top-0 z-40">
+                <button onclick="setView('home')" class="p-2 hover:bg-slate-100 rounded-full transition-all"><i data-lucide="arrow-left"></i></button>
+                <span class="font-black text-xl">Matières <span class="text-indigo-600">${state.semester}</span></span>
+            </nav>
+            <div class="max-w-6xl mx-auto p-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in">
+                ${subjectsData.map(sub => {
+                    let name = (state.semester === 'S2' && sub.s2Name) ? sub.s2Name : sub.name;
+                    return `<div onclick="selectSubject('${sub.name}')" class="bg-white p-7 rounded-[2.5rem] shadow-sm hover:shadow-xl cursor-pointer flex items-center gap-5 border border-transparent hover:border-indigo-100 transition-all group">
+                        <div class="w-14 h-14 ${sub.grad} rounded-2xl flex items-center justify-center text-white shadow-lg group-hover:rotate-12 transition-transform"><i data-lucide="${sub.icon}"></i></div>
+                        <h3 class="font-black text-lg">${name}</h3>
+                    </div>`;
+                }).join('')}
+            </div>`;
+        }
+
+        function renderSubjectDetail() {
+            let title = (state.semester === 'S2' && state.subject === "Dessin technique") ? "CAO" : state.subject;
+            const files = database.filter(f => f.subject === state.subject && f.semester === state.semester && f.category === state.tab);
+            return `<nav class="p-6 flex justify-between items-center glass sticky top-0 z-40">
+                <div class="flex items-center gap-4">
+                    <button onclick="setView('subjects')" class="p-2 hover:bg-slate-100 rounded-full"><i data-lucide="arrow-left"></i></button>
+                    <span class="font-black text-xl">${title}</span>
+                </div>
+                ${isAdmin ? `<button onclick="openModal()" class="bg-indigo-600 text-white px-6 py-2 rounded-xl font-bold shadow-lg">+ Ajouter</button>` : ''}
+            </nav>
+            <div class="max-w-4xl mx-auto p-6 animate-fade-in">
+                <div class="flex gap-3 mb-8 overflow-x-auto no-scrollbar pb-2">
+                    ${['Cours', 'Examens', 'TD', 'Youtube'].map(t => `<button onclick="setTab('${t}')" class="px-7 py-3 rounded-2xl font-bold text-sm whitespace-nowrap transition-all ${state.tab === t ? 'bg-indigo-600 text-white shadow-lg' : 'bg-white text-slate-400 hover:bg-slate-50'}">${t}</button>`).join('')}
+                </div>
+                <div class="space-y-4">
+                    ${files.length > 0 ? files.map(f => `<div class="p-6 bg-white rounded-[2rem] flex justify-between items-center shadow-sm border border-slate-50 hover:border-indigo-100">
+                        <div class="flex items-center gap-4"><div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl"><i data-lucide="file-text"></i></div><span class="font-bold text-slate-700">${f.title}</span></div>
+                        <a href="${f.url}" target="_blank" class="px-5 py-2 bg-slate-50 rounded-xl text-xs font-black text-indigo-600 hover:bg-indigo-600 hover:text-white transition-all">VOIR</a>
+                    </div>`).join('') : '<p class="text-center py-20 opacity-30 font-black uppercase tracking-[0.2em] text-xs">Aucun contenu disponible</p>'}
+                </div>
+            </div>`;
+        }
+
+        // --- الملاحة والعمليات الحسابية ---
+        function setView(v) { state.view = v; render(); }
+        function loginAsGuest() { isAdmin = false; setView('home'); }
+        function openAdminModal() { document.getElementById('admin-modal').classList.remove('hidden'); }
+        function closeAdminModal() { document.getElementById('admin-modal').classList.add('hidden'); }
+        function selectSemester(s) { state.semester = s; setView('subjects'); }
+        function selectSubject(s) { state.subject = s; state.tab = 'Cours'; setView('detail'); }
+        function setTab(t) { state.tab = t; render(); }
+        function saveGrade(subj, type, val) { if (!state.grades[subj]) state.grades[subj] = { ex: '', ds: '', td: '', tp: '' }; state.grades[subj][type] = val; }
+        function resetCalculator() { if(confirm("Effacer toutes les notes ?")) { state.grades = {}; state.finalMoy = null; render(); } }
+        
+        function calculateFinal() {
+            let totalWeighted = 0;
+            subjectsData.forEach(s => {
+                const name = (state.semester === 'S2' && s.s2Name) ? s.s2Name : s.name;
+                const coeff = (name === "Analyse") ? (state.semester === 'S1' ? 6 : 5) : (name === "Algèbre" ? (state.semester === 'S1' ? 3 : 4) : ([ "Physique", "Chimie" ].includes(name) ? 5 : ([ "Proba stat", "Info" ].includes(name) ? 3 : 1)));
+                const g = state.grades[name] || { ex: 0, ds: 0, td: 0, tp: 0 };
+                const ex = parseFloat(g.ex) || 0; const ds = parseFloat(g.ds) || 0; const td = parseFloat(g.td) || 0; const tp = parseFloat(g.tp) || 0;
+                let note = (s.group === "science") ? (ex*0.5 + ds*0.25 + tp*0.15 + td*0.1) : (s.group === "analytic" ? (ex*0.6 + ds*0.3 + td*0.1) : (ex*0.7 + td*0.3));
+                totalWeighted += (note * coeff);
+            });
+            state.finalMoy = totalWeighted / 30;
+            render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // دوال الرفع
+        function openModal() { document.getElementById('upload-modal').classList.remove('hidden'); }
+        function closeModal() { document.getElementById('upload-modal').classList.add('hidden'); }
+        function toggleUploadType() {
+            const isYt = document.getElementById('file-category').value === 'Youtube';
+            document.getElementById('file-section').style.display = isYt ? 'none' : 'block';
+            document.getElementById('url-section').style.display = isYt ? 'block' : 'none';
+        }
+        function updateFileNameDisplay() {
+            const file = document.getElementById('file-input').files[0];
+            if (file) document.getElementById('file-name-display').innerText = file.name;
+        }
+        function handleFileUpload(e) {
+            e.preventDefault();
+            const cat = document.getElementById('file-category').value;
+            let url = cat === 'Youtube' ? document.getElementById('file-url').value : URL.createObjectURL(document.getElementById('file-input').files[0]);
+            database.push({ title: document.getElementById('file-title').value, category: cat, semester: state.semester, subject: state.subject, url: url });
+            closeModal(); render();
+        }
+
+        render();
+    </script>
+</body>
+</html>
